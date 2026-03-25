@@ -40,6 +40,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Acknowledgments
 - Thanks to the Veeam community for contributions and support.
-
-## Contact
-For questions or inquiries, please contact [your-email@example.com].
