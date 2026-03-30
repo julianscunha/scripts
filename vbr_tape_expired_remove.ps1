@@ -17,7 +17,7 @@
     pwsh.exe -File .\vbr_tape_expired_remove.ps1
 
 .EXAMPLE
-    pwsh.exe -File .\vbr_tape_expired_remove.ps1 -LogPath "C:\Temp\tape_expired_remove.log"
+    pwsh.exe -File .\vbr_tape_expired_remove.ps1 -LogPath "C:\Temp\vbr_tape_expired_remove.log"
 
 .NOTES
     Version      : 2.0.0
@@ -26,7 +26,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$LogPath = "C:\Temp\tape_expired_remove.log"
+    [string]$LogPath = "C:\Temp\vbr_tape_expired_remove.log"
 )
 
 $ErrorActionPreference = "Stop"
