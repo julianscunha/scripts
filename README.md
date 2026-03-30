@@ -1,42 +1,91 @@
-# Veeam Tape Expired Control
+# Project Badges
 
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)  
-![License](https://img.shields.io/badge/license-MIT-blue.svg)  
-![Version](https://img.shields.io/badge/version-1.0.0-orange.svg)
+![Badge](link-to-your-badge)
 
-## Overview
-Veeam Tape Expired Control is a tool designed to help manage expired tapes in Veeam Backup & Replication. It provides an efficient way to track and control the lifecycle of tape backups, ensuring that organizations maintain compliance and optimize their storage utilization.
+# Enterprise-Grade Description
 
-## Features
-- **Automatic Expiration Detection**: Automatically detects expired tapes based on custom-defined policies.
-- **Detailed Reporting**: Generates reports on tape status, providing insights into expiration dates and usage history.
-- **User-Friendly Interface**: Intuitive interface for managing tape lifecycles and reviewing reports.
+This project offers a robust solution for managing Veeam tape operations efficiently and effectively across enterprise environments.
 
-## Getting Started
-### Prerequisites
-- Veeam Backup & Replication installed.
-- Access to a tape library.
+# Overview
 
-### Installation
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/julianscunha/Veeam.Tape.Expired.Control.git
-   ```
-2. Navigate to the cloned directory:
-   ```bash
-   cd Veeam.Tape.Expired.Control
-   ```
-3. Follow the setup instructions specific to your environment.
+## Use Cases
+- Monitor and manage expired tapes
+- Automate the cleanup of expired tape entries
+- Generate reports for audit and compliance purposes
 
-## Usage
-- Launch the application and navigate to the control panel to begin managing your tapes.
-- Review the reports section for insights into expired tapes.
+# Key Features
+- Comprehensive monitoring of tape statuses
+- Automated notifications for expired tapes
+- Customizable reporting options
+- Support for various Veeam configurations
 
-## Contributing
-Contributions are welcome! Please open an issue or pull request to help improve this project.
+# How It Works
 
-## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+```mermaid
+graph TD;
+    A[Start] --> B{Check Tape Status};
+    B -- Yes --> C[Notify User];
+    B -- No --> D[Continue Monitoring];
+    C --> E[End];
+    D --> A;
+```
 
-## Acknowledgments
-- Thanks to the Veeam community for contributions and support.
+# Requirements
+
+## Operating System
+- Windows Server 2016 or later
+
+## PowerShell Modules
+- Required: Veeam PowerShell Snap-in
+- Optional: Additional reporting modules
+
+## Access Requirements
+- User must have access to Veeam Backup & Replication console
+
+## Optional
+- Internet access for downloading updates
+
+# Parameters
+
+| Parameter      | Type   | Description                      |
+|----------------|--------|----------------------------------|
+| -TapeName      | String | Name of the tape to monitor      |
+| -CheckInterval | Int    | Frequency of monitoring in hours |
+
+# Output Files
+- Reports in HTML format
+- Log files for audit purposes
+
+# Report Contents
+- Summary of expired tapes
+- Detailed status of each tape
+
+# Typical Use Cases
+- Regular monitoring of tape inventory
+- Compliance audits and reports
+
+# Limitations
+- Requires administrative privileges to run successfully
+
+# Troubleshooting
+
+## Common Issues
+- Lack of permissions - Ensure the script runs with the required admin rights.
+
+## Debugging Steps
+- Review log files for error messages.
+
+# Example Output Files
+- Example report: `ExpiredTapesReport.html`
+
+# Contribution Notes
+If you want to contribute to this project, please fork the repository and submit a pull request.
+
+# Disclaimer
+Use this project at your own risk. Author is not responsible for any data loss.
+
+# License
+This project is licensed under the MIT License.
+
+# Author
+Julian Scunha
