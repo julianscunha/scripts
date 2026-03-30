@@ -1,91 +1,55 @@
-# Project Badges
 
-![Badge](link-to-your-badge)
+# Veeam Tape Expired Control
 
-# Enterprise-Grade Description
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1+-blue.svg)](https://microsoft.com/powershell)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Repository](https://img.shields.io/badge/GitHub-Veeam.Tape.Expired.Control-black.svg)](https://github.com/julianscunha/Veeam.Tape.Expired.Control)
+[![Language](https://img.shields.io/badge/Language-PowerShell-blue.svg)](https://github.com/julianscunha/Veeam.Tape.Expired.Control)
+[![Last Updated](https://img.shields.io/badge/Last%20Updated-2026-orange.svg)](https://github.com/julianscunha/Veeam.Tape.Expired.Control/commits)
 
-This project offers a robust solution for managing Veeam tape operations efficiently and effectively across enterprise environments.
+## Overview
 
-# Overview
+**Veeam Tape Expired Control** is a PowerShell automation solution designed to efficiently manage expired tapes in Veeam Backup & Replication environments. This script provides a robust, interactive approach to identifying, validating, and removing expired tape media from your backup infrastructure.
+
+## Key Features
+
+- 🎯 **Automated Tape Monitoring** - Identifies expired tapes across multiple media pools
+- 🛡️ **Safety Confirmations** - Interactive prompts for pool verification and removal confirmation
+- 📊 **Comprehensive Logging** - Detailed logs for audit and compliance tracking
+- 🔐 **Software-Protected Tapes** - Targets only software-protected tape media for removal
+- 📋 **Detailed Reporting** - Displays tape details before removal (Name, MediaSet, ExpirationDate)
+- ⚙️ **Pool-Based Management** - Process tapes individually by media pool
 
 ## Use Cases
-- Monitor and manage expired tapes
-- Automate the cleanup of expired tape entries
-- Generate reports for audit and compliance purposes
 
-# Key Features
-- Comprehensive monitoring of tape statuses
-- Automated notifications for expired tapes
-- Customizable reporting options
-- Support for various Veeam configurations
+- **Tape Inventory Management** - Regularly audit and clean up expired tape inventory
+- **Compliance & Auditing** - Generate detailed logs for regulatory compliance requirements
+- **Storage Optimization** - Free up tape storage by removing expired media
+- **Backup Infrastructure Maintenance** - Automate routine tape lifecycle management
 
-# How It Works
+## Requirements
 
-```mermaid
-graph TD;
-    A[Start] --> B{Check Tape Status};
-    B -- Yes --> C[Notify User];
-    B -- No --> D[Continue Monitoring];
-    C --> E[End];
-    D --> A;
-```
-
-# Requirements
-
-## Operating System
+### Operating System
 - Windows Server 2016 or later
 
-## PowerShell Modules
-- Required: Veeam PowerShell Snap-in
-- Optional: Additional reporting modules
+### PowerShell Environment
+- PowerShell 5.1 or higher
 
-## Access Requirements
-- User must have access to Veeam Backup & Replication console
+### Required Modules
+- **Veeam.Backup.PowerShell** - Veeam Backup & Replication PowerShell snap-in
 
-## Optional
-- Internet access for downloading updates
+### Permissions
+- Administrator privileges on the Veeam Backup & Replication server
+- Access to Veeam Backup & Replication console with appropriate permissions
+- Read/Write access to tape management objects
 
-# Parameters
+### Optional
+- Veeam Backup & Replication 12.x or higher (recommended)
+- Internet access for documentation and updates
 
-| Parameter      | Type   | Description                      |
-|----------------|--------|----------------------------------|
-| -TapeName      | String | Name of the tape to monitor      |
-| -CheckInterval | Int    | Frequency of monitoring in hours |
+## Installation
 
-# Output Files
-- Reports in HTML format
-- Log files for audit purposes
-
-# Report Contents
-- Summary of expired tapes
-- Detailed status of each tape
-
-# Typical Use Cases
-- Regular monitoring of tape inventory
-- Compliance audits and reports
-
-# Limitations
-- Requires administrative privileges to run successfully
-
-# Troubleshooting
-
-## Common Issues
-- Lack of permissions - Ensure the script runs with the required admin rights.
-
-## Debugging Steps
-- Review log files for error messages.
-
-# Example Output Files
-- Example report: `ExpiredTapesReport.html`
-
-# Contribution Notes
-If you want to contribute to this project, please fork the repository and submit a pull request.
-
-# Disclaimer
-Use this project at your own risk. Author is not responsible for any data loss.
-
-# License
-This project is licensed under the MIT License.
-
-# Author
-Julian Scunha
+1. **Clone the repository** or download the script:
+   ```powershell
+   git clone https://github.com/julianscunha/Veeam.Tape.Expired.Control.git
+   cd Veeam.Tape.Expired.Control
