@@ -1,104 +1,153 @@
-# ===================== CONFIGURAÇÃO =====================
+#requires -Version 7.0
+<#
+.SYNOPSIS
+    Identifies expired software-protected tapes and removes them from selected
+    Veeam tape media pools.
 
-$log = "C:\temp\tape_expired_remove.log"
+.DESCRIPTION
+    This script reviews all tape media pools available in Veeam Backup &
+    Replication, prompts the operator to choose which pools to check, identifies
+    expired tapes, displays the matching media, and removes software protection
+    before removing the tape from the pool.
 
-# ===================== INICIALIZAÇÃO =====================
+.PARAMETER LogPath
+    Path to the execution log file.
 
-Import-Module Veeam.Backup.PowerShell -ErrorAction Stop
+.EXAMPLE
+    pwsh.exe -File .\vbr_tape_expired_remove.ps1
 
-Get-Date | Out-File $log
-Write-Output "===== INÍCIO DA EXECUÇÃO =====" | Out-File $log -Append
+.EXAMPLE
+    pwsh.exe -File .\vbr_tape_expired_remove.ps1 -LogPath "C:\Temp\tape_expired_remove.log"
 
-$now = Get-Date
-$RemovedTapes = @()
+.NOTES
+    Version      : 2.0.0
+    Requirements : PowerShell 7+, Veeam Backup & Replication v13 recommended
+#>
 
-# Obter todos os Media Pools
-$Pools = Get-VBRTapeMediaPool
+[CmdletBinding()]
+param(
+    [string]$LogPath = "C:\Temp\tape_expired_remove.log"
+)
 
-if (-not $Pools) {
-    Write-Host "Nenhum Media Pool encontrado."
-    Write-Output "Nenhum Media Pool encontrado." | Out-File $log -Append
-    exit
+$ErrorActionPreference = "Stop"
+
+function Initialize-Log {
+    $folder = Split-Path -Path $LogPath -Parent
+    if ($folder -and -not (Test-Path $folder)) {
+        New-Item -Path $folder -ItemType Directory -Force | Out-Null
+    }
+
+    if (Test-Path $LogPath) {
+        Remove-Item -Path $LogPath -Force
+    }
+
+    New-Item -Path $LogPath -ItemType File -Force | Out-Null
 }
 
-# ===================== LOOP POR POOL =====================
+function Write-Log {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Message,
 
-foreach ($pool in $Pools) {
+        [ValidateSet("INFO","SUCCESS","WARNING","ERROR")]
+        [string]$Level = "INFO"
+    )
 
-    Write-Host ""
-    $answer = Read-Host "Deseja verificar o pool '$($pool.Name)'? (S/N)"
-    Write-Output "Pool: $($pool.Name) | Verificar: $answer" | Out-File $log -Append
+    $line = "{0} [{1}] {2}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Level, $Message
+    Write-Host $line
+    Add-Content -Path $LogPath -Value $line
+}
 
-    if ($answer -notmatch "^[sS]$") {
-        continue
+try {
+    Initialize-Log
+    Write-Log "===== START ====="
+
+    Import-Module Veeam.Backup.PowerShell -ErrorAction Stop
+    Write-Log "Veeam.Backup.PowerShell module loaded." "SUCCESS"
+
+    $now = Get-Date
+    $removedTapes = @()
+    $pools = Get-VBRTapeMediaPool
+
+    if (-not $pools) {
+        Write-Log "No tape media pools were found." "WARNING"
+        exit 0
     }
 
-    $ExpiredTapes = Get-VBRTapeMedium -MediaPool $pool | Where-Object {
-        $_.ProtectedBySoftware -eq $true -and
-        $_.ExpirationDate -ne $null -and
-        $_.ExpirationDate -le $now
-    }
+    foreach ($pool in $pools) {
+        Write-Host ""
+        $answer = Read-Host "Do you want to check the pool '$($pool.Name)'? (Y/N)"
+        Write-Log "Pool: $($pool.Name) | Check: $answer"
 
-    if (-not $ExpiredTapes) {
-        Write-Host "Nenhuma fita expirada no pool $($pool.Name)."
-        Write-Output "Nenhuma fita expirada no pool $($pool.Name)." | Out-File $log -Append
-        continue
-    }
-
-    # Mostrar detalhes antes da confirmação
-    Write-Host ""
-    Write-Host "Fitas expiradas encontradas no pool '$($pool.Name)':"
-    Write-Host ""
-
-    $ExpiredTapes |
-        Select-Object Name, MediaSet, ExpirationDate |
-        Sort-Object ExpirationDate |
-        Format-Table -AutoSize
-
-    Write-Output "Fitas expiradas no pool $($pool.Name):" | Out-File $log -Append
-    $ExpiredTapes |
-        Select-Object Name, MediaSet, ExpirationDate |
-        Format-Table -AutoSize | Out-File $log -Append
-
-    Write-Host ""
-    $confirm = Read-Host "Deseja DESPROTEGER e REMOVER essas fitas do pool '$($pool.Name)'? (S/N)"
-    Write-Output "Confirmação remoção pool $($pool.Name): $confirm" | Out-File $log -Append
-
-    if ($confirm -notmatch "^[sS]$") {
-        Write-Host "Operação cancelada para este pool."
-        Write-Output "Remoção cancelada para o pool $($pool.Name)." | Out-File $log -Append
-        continue
-    }
-
-    foreach ($t in $ExpiredTapes) {
-        try {
-            Disable-VBRTapeProtection -Medium $t
-            Remove-VBRTapeMedium -Medium $t -Confirm:$false
-
-            $RemovedTapes += $t.Name
-            Write-Output "SUCESSO: $($t.Name) removida do pool $($pool.Name)" | Out-File $log -Append
+        if ($answer -notmatch "^[Yy]$") {
+            continue
         }
-        catch {
-            Write-Output "ERRO: $($t.Name) | $_" | Out-File $log -Append
+
+        $expiredTapes = Get-VBRTapeMedium -MediaPool $pool | Where-Object {
+            $_.ProtectedBySoftware -eq $true -and
+            $_.ExpirationDate -ne $null -and
+            $_.ExpirationDate -le $now
+        }
+
+        if (-not $expiredTapes) {
+            Write-Log "No expired tapes were found in pool '$($pool.Name)'."
+            continue
+        }
+
+        Write-Host ""
+        Write-Host "Expired tapes found in pool '$($pool.Name)':"
+        Write-Host ""
+        $expiredTapes |
+            Select-Object Name, MediaSet, ExpirationDate |
+            Sort-Object ExpirationDate |
+            Format-Table -AutoSize
+
+        Write-Log "Expired tapes found in pool '$($pool.Name)':"
+        ($expiredTapes |
+            Select-Object Name, MediaSet, ExpirationDate |
+            Sort-Object ExpirationDate |
+            Format-Table -AutoSize |
+            Out-String).TrimEnd() | Add-Content -Path $LogPath
+
+        Write-Host ""
+        $confirm = Read-Host "Do you want to UNPROTECT and REMOVE these tapes from pool '$($pool.Name)'? (Y/N)"
+        Write-Log "Removal confirmation for pool '$($pool.Name)': $confirm"
+
+        if ($confirm -notmatch "^[Yy]$") {
+            Write-Log "Removal cancelled for pool '$($pool.Name)'."
+            continue
+        }
+
+        foreach ($tape in $expiredTapes) {
+            try {
+                Disable-VBRTapeProtection -Medium $tape
+                Remove-VBRTapeMedium -Medium $tape -Confirm:$false
+                $removedTapes += $tape.Name
+                Write-Log "Tape '$($tape.Name)' removed from pool '$($pool.Name)'." "SUCCESS"
+            }
+            catch {
+                Write-Log "Failed to remove tape '$($tape.Name)': $($_.Exception.Message)" "ERROR"
+            }
         }
     }
-}
 
-# ===================== RESULTADO FINAL =====================
+    Write-Host ""
+    Write-Host "===== REMOVED TAPES ====="
 
-Write-Host ""
-Write-Host "===== FITAS DESPROTEGIDAS E REMOVIDAS ====="
-
-Write-Output "===== RESUMO FINAL =====" | Out-File $log -Append
-
-if ($RemovedTapes.Count -eq 0) {
-    Write-Host "Nenhuma fita foi removida."
-    Write-Output "Nenhuma fita foi removida." | Out-File $log -Append
-} else {
-    $RemovedTapes | Sort-Object | ForEach-Object {
-        Write-Host $_
-        Write-Output $_ | Out-File $log -Append
+    if ($removedTapes.Count -eq 0) {
+        Write-Log "No tapes were removed."
     }
-}
+    else {
+        $removedTapes | Sort-Object | ForEach-Object {
+            Write-Host $_
+            Write-Log "Removed tape: $_"
+        }
+    }
 
-Write-Output "===== FIM DA EXECUÇÃO =====" | Out-File $log -Append
+    Write-Log "===== END ====="
+    exit 0
+}
+catch {
+    Write-Log $_.Exception.Message "ERROR"
+    exit 1
+}

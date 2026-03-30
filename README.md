@@ -1,175 +1,163 @@
 # Veeam Tape Expired Control
 
-[![PowerShell](https://img.shields.io/badge/PowerShell-5.1+-blue.svg)](https://microsoft.com/powershell)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Repository](https://img.shields.io/badge/GitHub-Veeam.Tape.Expired.Control-black.svg)](https://github.com/julianscunha/Veeam.Tape.Expired.Control)
-[![Language](https://img.shields.io/badge/Language-PowerShell-blue.svg)](https://github.com/julianscunha/Veeam.Tape.Expired.Control)
-[![Last Updated](https://img.shields.io/badge/Last%20Updated-2026--03--30-orange.svg)](https://github.com/julianscunha/Veeam.Tape.Expired.Control/commits)
+![PowerShell](https://img.shields.io/badge/PowerShell-7+-blue.svg)
+![Veeam](https://img.shields.io/badge/Veeam-VBR%20v13-green.svg)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+---
 
 ## Overview
 
-Veeam Tape Expired Control is a PowerShell automation script designed to identify and remove expired tape media from Veeam Backup & Replication media pools. It provides an interactive, logged workflow that helps administrators safely unprotect and remove expired, software-protected tapes.
+This script automates the identification and removal of expired tape media in Veeam Backup & Replication.
 
-## Key Features
+It is designed for administrators who need a controlled and interactive workflow to review expired software-protected tapes, confirm the action, remove write protection, and remove the media from the selected media pool.
 
-- Automated scanning for expired tapes across all media pools
-- Interactive confirmations before any removal
-- Detailed logging for auditing and troubleshooting
-- Targets only software-protected tapes with expiration date <= current date
-- Displays tape details (Name, MediaSet, ExpirationDate) before removal
+---
+
+## How It Works
+
+1. Loads the Veeam PowerShell module  
+2. Retrieves all available tape media pools  
+3. Prompts the operator to choose which pools should be checked  
+4. Filters tapes where:
+   - `ProtectedBySoftware = $true`
+   - `ExpirationDate` is defined
+   - `ExpirationDate <= current date`
+5. Displays matching tapes before confirmation  
+6. Removes software protection and removes the tape from the pool  
+7. Writes all actions to a log file  
+
+---
 
 ## Requirements
 
-- Windows Server 2016 or later
-- PowerShell 5.1 or newer
-- Veeam.Backup.PowerShell (Veeam Backup & Replication PowerShell snap-in)
-- Administrative permissions on the Veeam server
-- Access to the Veeam Backup & Replication console
+- Veeam Backup & Replication v13 recommended
+- PowerShell 7 recommended
+- Windows Server
+- Veeam Backup Console / PowerShell module available
+- Administrative rights on the Veeam server
+
+---
 
 ## Installation
 
-Clone the repository or download the script:
-
-```powershell
+```bash
 git clone https://github.com/julianscunha/Veeam.Tape.Expired.Control.git
 cd Veeam.Tape.Expired.Control
 ```
 
-Allow script execution if needed:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-Confirm Veeam snap-in is available:
-
-```powershell
-Get-PSSnapin -Registered | Where-Object { $_.Name -like "*Veeam*" }
-```
+---
 
 ## Usage
 
-Run the script with administrator privileges:
-
 ```powershell
-.\vbr_tape_expired_remove.ps1
-```
-
-Workflow summary:
-1. Load Veeam PowerShell snap-in and initialize logging
-2. Retrieve all media pools
-3. Prompt user to select which pools to check
-4. Identify expired tapes that are software-protected
-5. Show tape details and ask for removal confirmation
-6. For confirmed tapes: Disable protection and remove from pool
-7. Log all actions and produce a final summary
-
-Interactive prompts (in Portuguese, as in the script):
-- "Deseja verificar o pool '[PoolName]'? (S/N)" — answer 'S' to check pool
-- "Deseja DESPROTEGER e REMOVER essas fitas...? (S/N)" — answer 'S' to remove
-
-## Configuration
-
-Default log location is defined in the script:
-
-```powershell
-$log = "C:\temp\tape_expired_remove.log"
-```
-
-Change this path as needed and ensure the directory exists.
-
-## Tape Selection Criteria
-
-The script removes tape media that meet all of the following:
-- ProtectedBySoftware -eq $true
-- ExpirationDate is not null
-- ExpirationDate <= current date
-
-## Output & Logging
-
-Log file (default): C:\temp\tape_expired_remove.log
-
-Logs include:
-- Execution timestamp
-- Pool verification choices
-- Expired tape lists per pool
-- Per-tape removal success/errors
-- Final summary of removed tapes
-
-Example log snippet:
-
-```
-[2026-03-30 10:00:00]
-===== INÍCIO DA EXECUÇÃO =====
-Pool: WarehousePool | Verificar: S
-Fitas expiradas no pool WarehousePool:
-SUCESSO: TAPE-001 removida do pool WarehousePool
-===== FIM DA EXECUÇÃO =====
-```
-
-## Error Handling & Troubleshooting
-
-- If Veeam module fails to load: verify Veeam Backup & Replication is installed and accessible.
-- If no pools are found: check tape infrastructure configuration in Veeam.
-- If access denied: run PowerShell as Administrator and ensure Veeam console permissions.
-- Log file errors: verify the configured log path is writable.
-
-## Limitations
-
-- Script is interactive by design; not safe for unattended execution without modification.
-- Only software-protected tapes are targeted.
-- Requires Veeam Backup & Replication to be installed and running.
-- Physical tapes themselves are not destroyed; the script removes catalog entries.
-
-## Security Considerations
-
-- Run with least privilege necessary.
-- Store logs securely; they may contain sensitive infrastructure details.
-- Restrict script access to trusted administrators.
-- Test in a non-production environment first.
-
-## Backup & Recovery
-
-- If removals are incorrect, restore Veeam tape catalog backups or re-import media as needed.
-- Physical tapes remain intact; only catalog entries are changed.
-
-## Contributing
-
-1. Fork the repository
-2. Create a branch: git checkout -b feature/your-feature
-3. Commit and push
-4. Open a pull request
-
-## License
-
-MIT — see the LICENSE file.
-
-## How It Works (diagram)
-
-```mermaid
-graph TD;
-    A[Start Script] --> B[Load Veeam Module];
-    B --> C[Initialize Logging];
-    C --> D[Retrieve All Media Pools];
-    D --> E{Pools Found?};
-    E -->|No| F[Exit Script];
-    E -->|Yes| G[Loop Through Each Pool];
-    G --> H{Verify Pool?};
-    H -->|No| G;
-    H -->|Yes| I[Find Expired Tapes];
-    I --> J{Expired Tapes Found?};
-    J -->|No| G;
-    J -->|Yes| K[Display Tape Details];
-    K --> L{Confirm Removal?};
-    L -->|No| G;
-    L -->|Yes| M[Disable Tape Protection];
-    M --> N[Remove Tape Medium];
-    N --> O[Log Success/Error];
-    O --> G;
-    G --> P[Display Removal Summary];
-    P --> Q[End Script];
+pwsh.exe -File .\vbr_tape_expired_remove.ps1
 ```
 
 ---
 
-**Last Updated:** 2026-03-30
+## With parameters
+
+```powershell
+pwsh.exe -File .\vbr_tape_expired_remove.ps1 `
+    -LogPath "C:\Temp\tape_expired_remove.log"
+```
+
+---
+
+## Accept TLS Certificate (for remote execution)
+
+This script currently runs locally against the Veeam PowerShell session and does not expose a remote TLS switch by default.
+
+If you decide to add remote connectivity later, the recommended pattern is:
+
+```powershell
+Connect-VBRServer -Server "veeam01.domain.local" -ForceAcceptTlsCertificate
+```
+
+---
+
+## Parameters
+
+| Parameter | Description | Default |
+|----------|------------|--------|
+| LogPath | Log file location | `C:\Temp\tape_expired_remove.log` |
+
+---
+
+## Log Output Example
+
+```text
+2026-03-30 22:01:10 [INFO] ===== START =====
+2026-03-30 22:01:11 [INFO] Pool: DailyPool | Check: Y
+2026-03-30 22:01:12 [INFO] Expired tapes found: 3
+2026-03-30 22:01:20 [SUCCESS] Tape TAPE-001 removed from pool DailyPool
+2026-03-30 22:01:21 [SUCCESS] Tape TAPE-002 removed from pool DailyPool
+2026-03-30 22:01:30 [INFO] ===== END =====
+```
+
+---
+
+## Important Notes
+
+- The workflow is interactive by design  
+- The script only targets tapes that are already expired  
+- The current repository version was originally written without a formal PowerShell help header and without `#requires`, so standardizing the script is recommended  
+- For VBR v13 environments, using PowerShell 7 and explicit module/session validation is the safer approach  
+
+---
+
+## Recommended Use Case
+
+- Tape rotation environments
+- Manual review of expired media
+- Air-gapped backup operations
+- Administrative cleanup of expired software-protected tapes
+
+---
+
+## Scheduling Example (Windows Task Scheduler)
+
+Because this script is interactive, scheduled execution is not the best default use case.
+
+If adapted to run non-interactively, the task pattern would be:
+
+Program:
+```text
+pwsh.exe
+```
+
+Arguments:
+```text
+-File "C:\Scripts\vbr_tape_expired_remove.ps1"
+```
+
+Options:
+- Run whether user is logged on or not
+- Run with highest privileges
+
+---
+
+## Future Improvements
+
+- Add formal parameters for server, pool filter, and log path
+- Add `#requires -Version 7.0`
+- Add structured logging function
+- Add optional silent mode for automation
+- Add optional CSV / HTML reporting
+- Add remote Veeam server connection support
+
+---
+
+## License
+
+MIT License
+
+---
+
+## References
+
+https://helpcenter.veeam.com/docs/vbr/powershell/  
+https://helpcenter.veeam.com/docs/vbr/userguide/tape_backup.html  
+https://helpcenter.veeam.com/docs/vbr/powershell/remove-vbrtapemedium.html  
+https://helpcenter.veeam.com/docs/vbr/powershell/disable-vbrtapeprotection.html  
